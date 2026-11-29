@@ -8,6 +8,8 @@
 # imgsort
 Sort JPG and RAW images to directories
 Assumes that images are stored on media device (USB stick), and that no other media is attached
+Finds the card under `/run/media/$USER` or `/media/$USER`
+JPG-only, RAW-only and paired shots are all handled
 JPGs stored in `/home/$USER/Pictures/Photographs`
 RAWs stored in `/home/$USER/Pictures/Photographs RAW`
 Runs using bash, and Python 3.12
@@ -28,13 +30,9 @@ git config core.hooksPath .githooks
 
 # Usage
 ```
-# NORMAL MODE
-cd ~/imgsort
 ./imgsort.sh
 # Enter one directory description per detected date when prompted.
-
-# FILTER MODE
-./imgsort.sh -v -d "DIRECTORY_NAME"
+# Runs from any directory. Never deletes anything; files are only moved.
 ```
 
 I might update this if I feel the need. Please use as you see fit

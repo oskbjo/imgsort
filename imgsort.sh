@@ -1,9 +1,11 @@
 #!/bin/bash
 
+# Unmatched globs expand to nothing rather than the literal pattern
+shopt -s nullglob
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
 # Default values
-verbose_mode=false
-dir_name=""
-home_folder="/home/$USER/"
 local_photos_path="Pictures/Photographs"
 raw_dir_ext="RAW"
 
@@ -11,21 +13,13 @@ usage() {
   echo "Usage $0 [OPTIONS]"
   echo "Options:"
   echo " -h     Display this message"
-  echo " -v     Run program in secondary-sort mode"
-  echo " -d     Name of directory"
 }
 
-while getopts "hvd:" flag; do
+while getopts "h" flag; do
   case $flag in
     h) # Handle the h flag
       usage
       exit 0
-    ;;
-    v) # Handle the v flag
-      verbose_mode=true
-    ;;
-    d) # Handle the d flag
-      dir_name=$OPTARG
     ;;
     \?) # Handle invalide value
       echo "Invalid format"
@@ -34,32 +28,19 @@ while getopts "hvd:" flag; do
   esac
 done
 
-# Normal mode. Move files from media to internal storage
-if [ $verbose_mode == false ]; then
-  drive=$(ls /media/$USER)
-  img_files_dir="/media/$USER/$drive/DCIM/100OLYMP"
+# Move files from media to internal storage
+candidates=(/run/media/"$USER"/*/DCIM/100OLYMP /media/"$USER"/*/DCIM/100OLYMP /run/media/"$USER"/*/DCIM/100CANON)
 
-  for f in $img_files_dir/*.ORF; do
-    [ -f "${f%.ORF}.JPG" ] || [ -f "${f%.ORF}.jpg" ] || rm "$f"
-  done
-
-  python3 projects/imgsort/imgsort.py --img_files_dir "$img_files_dir" --local_photos_path\
-   "$local_photos_path" --raw_dir_ext "$raw_dir_ext"
-  echo "All files moved successfully"
-
-# Verbose mode. Filter RAW files
-else
-  photos_dir_path=$home_folder$local_photos_path/$dir_name
-  raw_dir_path="$home_folder${local_photos_path} $raw_dir_ext"/$dir_name
-  
-  for f in "$raw_dir_path"/*.ORF; do
-    filename=$(basename "$f")
-    filename="${filename%.*}"
-    file_path="$photos_dir_path/$filename"
-
-    if [ ! -f "$file_path.JPG" ] && [ ! -f "$file_path.jpg" ]; then
-      rm "$f"
-    fi
-  done
-  echo "Filtering of files complete"
+if [ ${#candidates[@]} -eq 0 ]; then
+  echo "No camera card found under /run/media/$USER or /media/$USER" >&2
+  exit 1
+elif [ ${#candidates[@]} -gt 1 ]; then
+  echo "Multiple cards found; refusing to guess:" >&2
+  printf '  %s\n' "${candidates[@]}" >&2
+  exit 1
 fi
+img_files_dir="${candidates[0]}"
+
+python3 "$script_dir/imgsort.py" --img_files_dir "$img_files_dir" --local_photos_path\
+ "$local_photos_path" --raw_dir_ext "$raw_dir_ext" || exit 1
+echo "All files moved successfully"

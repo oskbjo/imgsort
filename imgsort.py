@@ -1,5 +1,5 @@
-import os
 import argparse
+import os
 import re
 import shutil
 from datetime import datetime
@@ -48,9 +48,10 @@ def MoveFiles(
 ) -> None:
     jpg_files = [f for f in img_files if re.search(r"\.jpg$", f, re.IGNORECASE)]
     raw_files = [f for f in img_files if re.search(r"\.orf$", f, re.IGNORECASE)]
-    for i in range(len(jpg_files)):
-        shutil.move(img_files_dir + jpg_files[i], local_img_dir)
-        shutil.move(img_files_dir + raw_files[i], local_raw_img_dir)
+    for jpg_file in jpg_files:
+        shutil.move(img_files_dir + jpg_file, local_img_dir)
+    for raw_file in raw_files:
+        shutil.move(img_files_dir + raw_file, local_raw_img_dir)
 
 
 def PromptDirDescription(mod_date: str) -> str:
@@ -88,7 +89,7 @@ def main() -> None:
     for img_file in img_files:
         mod_date = ExtractDate(img_files_dir + img_file)[2:]
         mod_dates.add(mod_date)
-        if mod_date not in mod_dict.keys():
+        if mod_date not in mod_dict:
             mod_dict.update({mod_date: []})
         mod_dict.get(mod_date).append(img_file)
 
